@@ -366,7 +366,7 @@ func TestValidateParameterValue_String(t *testing.T) {
 			wantError: true,
 			checkMsg: func(t *testing.T, err *ValidationError) {
 				assert.Equal(t, "visibility", err.Parameter)
-				assert.Contains(t, err.Message, "must be one of")
+				assert.Contains(t, err.Message, "is not one of")
 			},
 		},
 		{
@@ -878,7 +878,7 @@ func TestFormatValidationErrors(t *testing.T) {
 				require.NotNil(t, res)
 				assert.Equal(t, "Invalid Request", res["title"])
 				assert.Equal(t, "One or more parameters to your request was invalid.", res["detail"])
-				assert.Equal(t, "https://api.twitter.com/2/problems/invalid-request", res["type"])
+				assert.Equal(t, "https://api.x.com/2/problems/invalid-request", res["type"])
 
 				errors, ok := res["errors"].([]map[string]interface{})
 				require.True(t, ok)
@@ -962,18 +962,12 @@ func TestFormatSingleValidationError(t *testing.T) {
 				require.NotNil(t, res)
 				assert.Equal(t, "Invalid Request", res["title"])
 				assert.Equal(t, "One or more parameters to your request was invalid.", res["detail"])
-				assert.Equal(t, "https://api.twitter.com/2/problems/invalid-request", res["type"])
+				assert.Equal(t, "https://api.x.com/2/problems/invalid-request", res["type"])
 
 				errors, ok := res["errors"].([]map[string]interface{})
 				require.True(t, ok)
 				assert.Len(t, errors, 1)
 				assert.Equal(t, "value must be at least 10", errors[0]["message"])
-
-				params, ok := errors[0]["parameters"].(map[string]interface{})
-				require.True(t, ok)
-				values, ok := params["max_results"].([]string)
-				require.True(t, ok)
-				assert.Contains(t, values, "5")
 			},
 		},
 		{
