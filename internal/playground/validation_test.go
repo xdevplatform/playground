@@ -1086,3 +1086,30 @@ func TestValidateRequest_ComplexScenario(t *testing.T) {
 	errors := ValidateRequest(req, operation, "/2/users/{id}/following/{target_user_id}", spec)
 	assert.Len(t, errors, 0, "Expected no validation errors for valid complex request")
 }
+
+func TestValidateExpansionsFromReferencedParameter(t *testing.T) {
+	spec := &OpenAPISpec{
+		Components: map[string]interface{}{
+			"parameters": map[string]interface{}{
+				"PostExpansions": map[string]interface{}{
+					"name": "expansions",
+					"in":   "query",
+					"schema": map[string]interface{}{
+						"type":  "array",
+						"items": map[string]interface{}{"enum": []interface{}{"referenced_posts"}},
+					},
+				},
+			},
+		},
+	}
+	op := &Operation{Parameters: []Parameter{{Ref: "#/components/parameters/PostExpansions"}}}
+
+	allowed := QueryParams{Expansions: []string{"referenced_posts"}}
+	assert.Empty(t, allowed.ValidateExpansions(op, spec, "/2/tweets/0"))
+
+	// This value exists in the fallback list, but the operation does not allow it.
+	excluded := QueryParams{Expansions: []string{"referenced_tweets.id"}}
+	errors := excluded.ValidateExpansions(op, spec, "/2/tweets/0")
+	require.Len(t, errors, 1)
+	assert.Equal(t, "expansions", errors[0].Parameter)
+}

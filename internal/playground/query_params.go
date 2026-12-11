@@ -573,7 +573,7 @@ func getDefaultExpansionsForEndpoint(path string) []string {
 // extractAvailableExpansions extracts available expansions from OpenAPI operation parameters
 func extractAvailableExpansions(op *Operation, spec *OpenAPISpec) []string {
 	// Get query parameters
-	queryParams := op.GetQueryParameters()
+	queryParams := op.GetQueryParametersWithSpec(spec)
 
 	// Find the "expansions" parameter
 	for _, param := range queryParams {
