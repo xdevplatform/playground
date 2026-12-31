@@ -80,7 +80,7 @@ func HandleHealth(w http.ResponseWriter, r *http.Request) {
 	WriteJSONSafe(w, http.StatusOK, map[string]interface{}{
 		"status":  "ok",
 		"service": "xurl-playground",
-		"version": "1.0.0",
+		"version": Version,
 		"uptime_seconds": int64(uptime.Seconds()),
 		"stats": map[string]interface{}{
 			"requests_total":        stats.RequestsTotal,

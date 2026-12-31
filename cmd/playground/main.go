@@ -17,8 +17,9 @@ import (
 
 func main() {
 	var rootCmd = &cobra.Command{
-		Use:   "playground",
-		Short: "X API Playground - Local X API v2 simulator",
+		Use:     "playground",
+		Version: playground.Version,
+		Short:   "X API Playground - Local X API v2 simulator",
 		Long: `A standalone local HTTP server that simulates the X (Twitter) API v2
 for testing and development without consuming API credits.
 
