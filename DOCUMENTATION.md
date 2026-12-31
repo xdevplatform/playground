@@ -125,7 +125,7 @@ sudo mv playground /usr/local/bin/
 go install github.com/xdevplatform/playground/cmd/playground@latest
 
 # Or install a specific version
-go install github.com/xdevplatform/playground/cmd/playground@v1.0.0
+go install github.com/xdevplatform/playground/cmd/playground@v1.2.2
 ```
 
 This will install the `playground` binary to `$GOPATH/bin` (or `$HOME/go/bin` by default).
