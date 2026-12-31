@@ -1114,3 +1114,23 @@ func TestValidateExpansions_ReferencedParameter(t *testing.T) {
 	require.Len(t, errs, 1)
 	assert.Equal(t, "expansions", errs[0].Parameter)
 }
+
+func TestIsJSONContentType(t *testing.T) {
+	tests := []struct {
+		contentType string
+		want        bool
+	}{
+		{"", true},
+		{"application/json", true},
+		{"application/json; charset=utf-8", true},
+		{"Application/JSON", true},
+		{"application/problem+json", true},
+		{"multipart/form-data; boundary=----abc123", false},
+		{"application/x-www-form-urlencoded", false},
+		{"application/octet-stream", false},
+		{"text/plain", false},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, isJSONContentType(tt.contentType), tt.contentType)
+	}
+}
