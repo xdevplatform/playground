@@ -1086,3 +1086,23 @@ func TestValidateRequest_ComplexScenario(t *testing.T) {
 	errors := ValidateRequest(req, operation, "/2/users/{id}/following/{target_user_id}", spec)
 	assert.Len(t, errors, 0, "Expected no validation errors for valid complex request")
 }
+
+func TestIsJSONContentType(t *testing.T) {
+	tests := []struct {
+		contentType string
+		want        bool
+	}{
+		{"", true},
+		{"application/json", true},
+		{"application/json; charset=utf-8", true},
+		{"Application/JSON", true},
+		{"application/problem+json", true},
+		{"multipart/form-data; boundary=----abc123", false},
+		{"application/x-www-form-urlencoded", false},
+		{"application/octet-stream", false},
+		{"text/plain", false},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, isJSONContentType(tt.contentType), tt.contentType)
+	}
+}

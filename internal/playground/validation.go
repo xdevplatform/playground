@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"mime"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -700,6 +701,21 @@ func FormatSingleValidationError(err *ValidationError) map[string]interface{} {
 		"detail": "One or more parameters to your request was invalid.",
 		"type":   "https://api.twitter.com/2/problems/invalid-request",
 	}
+}
+
+// isJSONContentType reports whether a request Content-Type should be treated as JSON
+// for request body validation. A missing Content-Type is treated as JSON so that
+// clients that omit the header are still validated.
+func isJSONContentType(contentType string) bool {
+	if strings.TrimSpace(contentType) == "" {
+		return true
+	}
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return false
+	}
+	mediaType = strings.ToLower(mediaType)
+	return mediaType == "application/json" || strings.HasSuffix(mediaType, "+json")
 }
 
 // ValidateRequestBody validates a request body against the OpenAPI requestBody schema

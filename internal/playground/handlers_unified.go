@@ -1030,8 +1030,14 @@ func createUnifiedOpenAPIHandler(spec *OpenAPISpec, state *State, examples *Exam
 				return
 			}
 
-			// Validate request body against OpenAPI schema
-			if bodyValidationErrors := ValidateRequestBody(bodyBytes, matchedOp.Operation, spec); len(bodyValidationErrors) > 0 {
+			// Validate request body against OpenAPI schema. Only JSON bodies are
+			// validated; multipart/form-data and other formats (e.g. media APPEND
+			// chunks) are passed through to the handler.
+			var bodyValidationErrors []*ValidationError
+			if isJSONContentType(r.Header.Get("Content-Type")) {
+				bodyValidationErrors = ValidateRequestBody(bodyBytes, matchedOp.Operation, spec)
+			}
+			if len(bodyValidationErrors) > 0 {
 				errorResponse := FormatValidationErrors(bodyValidationErrors)
 				errorJSON, statusCode := MarshalJSONErrorResponse(errorResponse)
 				// Set rate limit headers if available
