@@ -1086,3 +1086,37 @@ func TestValidateRequest_ComplexScenario(t *testing.T) {
 	errors := ValidateRequest(req, operation, "/2/users/{id}/following/{target_user_id}", spec)
 	assert.Len(t, errors, 0, "Expected no validation errors for valid complex request")
 }
+
+func TestValidateExpansions_ReferencedParameter(t *testing.T) {
+	spec := &OpenAPISpec{
+		Components: map[string]interface{}{
+			"parameters": map[string]interface{}{
+				"PostExpansionsParameter": map[string]interface{}{
+					"name": "expansions",
+					"in":   "query",
+					"schema": map[string]interface{}{
+						"type": "array",
+						"items": map[string]interface{}{
+							"type": "string",
+							"enum": []interface{}{"author_id", "referenced_posts"},
+						},
+					},
+				},
+			},
+		},
+	}
+	op := &Operation{Parameters: []Parameter{{Ref: "#/components/parameters/PostExpansionsParameter"}}}
+
+	// Values listed in the referenced parameter are accepted, on both post lookup
+	// and user timeline paths (the hardcoded fallback differs per path).
+	for _, path := range []string{"/2/tweets/0", "/2/users/0/tweets"} {
+		qp := QueryParams{Expansions: []string{"referenced_posts", "author_id"}}
+		assert.Empty(t, qp.ValidateExpansions(op, spec, path), path)
+	}
+
+	// A value the referenced parameter does not list is still rejected.
+	qp := QueryParams{Expansions: []string{"pinned_tweet_id"}}
+	errs := qp.ValidateExpansions(op, spec, "/2/tweets/0")
+	require.Len(t, errs, 1)
+	assert.Equal(t, "expansions", errs[0].Parameter)
+}
