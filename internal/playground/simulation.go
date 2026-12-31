@@ -67,7 +67,12 @@ func (rl *RateLimiter) UpdateConfig(configGetter func() *RateLimitConfig) {
 // Returns (allowed, remaining, resetTime)
 func (rl *RateLimiter) CheckRateLimit(credentials string, endpoint string) (bool, int, time.Time) {
 	// Get current config dynamically
-	config := rl.configGetter()
+	return rl.CheckRateLimitWithConfig(rl.configGetter(), credentials, endpoint)
+}
+
+// CheckRateLimitWithConfig is CheckRateLimit with an explicit config, for endpoint-specific limits.
+// Callers must share the RateLimiter instead of copying it, so its mutex protects the requests map.
+func (rl *RateLimiter) CheckRateLimitWithConfig(config *RateLimitConfig, credentials string, endpoint string) (bool, int, time.Time) {
 	if config == nil {
 		config = &RateLimitConfig{Enabled: false}
 	}
