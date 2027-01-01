@@ -272,6 +272,11 @@ func createUnifiedOpenAPIHandler(spec *OpenAPISpec, state *State, examples *Exam
 			return &RateLimitConfig{Enabled: false}
 		})
 	}
+	// Endpoint-specific limits share one limiter (one map, one mutex) across all requests
+	endpointRateLimiter := rateLimiter
+	if endpointRateLimiter == nil {
+		endpointRateLimiter = NewRateLimiter(nil)
+	}
 	
 	return func(w http.ResponseWriter, r *http.Request) {
 		// Track active requests for graceful shutdown (skip health/status endpoints)
@@ -454,37 +459,13 @@ func createUnifiedOpenAPIHandler(spec *OpenAPISpec, state *State, examples *Exam
 				}
 			}
 			
-			if rateLimiter != nil {
-				// Create rate limiter with endpoint-specific config but share request tracking
-				// Use a config getter that returns the endpoint-specific config
-				endpointRateLimiter := &RateLimiter{
-					configGetter: func() *RateLimitConfig {
-						return activeRateLimitConfig
-					},
-					requests: rateLimiter.requests, // Share the same request tracking map (but keys include endpoint)
-					mu:       rateLimiter.mu,
-				}
-				allowed, remaining, resetTime := endpointRateLimiter.CheckRateLimit(credentials, rateLimitKey)
-				if !allowed {
-					writeRateLimitError(w, activeRateLimitConfig, resetTime)
-					return
-				}
-				rateLimitRemaining = remaining
-				rateLimitResetTime = resetTime
-			} else {
-				// Create a new rate limiter for this endpoint with endpoint-specific config
-				finalConfig := activeRateLimitConfig
-				rateLimiter = NewRateLimiterWithGetter(func() *RateLimitConfig {
-					return finalConfig
-				})
-				allowed, remaining, resetTime := rateLimiter.CheckRateLimit(credentials, rateLimitKey)
-				if !allowed {
-					writeRateLimitError(w, activeRateLimitConfig, resetTime)
-					return
-				}
-				rateLimitRemaining = remaining
-				rateLimitResetTime = resetTime
+			allowed, remaining, resetTime := endpointRateLimiter.CheckRateLimitWithConfig(activeRateLimitConfig, credentials, rateLimitKey)
+			if !allowed {
+				writeRateLimitError(w, activeRateLimitConfig, resetTime)
+				return
 			}
+			rateLimitRemaining = remaining
+			rateLimitResetTime = resetTime
 		} else if rateLimiter != nil {
 			// No endpoint-specific limit, use configured rate limiter's config
 			activeRateLimitConfig = rateLimiter.configGetter()
